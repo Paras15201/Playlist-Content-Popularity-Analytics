@@ -45,6 +45,13 @@ MIN_POSITION = 1
 MAX_POSITION = 50
 EXPECTED_SNAPSHOT_SIZE = 50
 
+# Default input/output paths used when this module is run directly
+# (`python data_processing.py`). app.py does NOT rely on these -
+# it calls run_full_pipeline() directly on whatever file the user
+# uploads/selects in the dashboard.
+DEFAULT_INPUT_PATH = "Atlantic_France.csv"
+DEFAULT_OUTPUT_PATH = "Atlantic_France_processed.csv"
+
 # Documented, data-driven thresholds are computed at runtime from the
 # dataset's own distribution (see `compute_dynamic_thresholds`). The
 # constants below are only used as a safety fallback if the dataset is
@@ -801,3 +808,58 @@ def prepare_display_table(df, columns=None):
         display_df["date"] = display_df["date"].dt.strftime("%Y-%m-%d")
     display_df = display_df.rename(columns=get_column_display_names())
     return display_df
+
+
+# ====================================================================
+# 7. STANDALONE EXECUTION - AUTO-SAVE PROCESSED DATA
+# ====================================================================
+
+def process_and_save(input_path=DEFAULT_INPUT_PATH, output_path=DEFAULT_OUTPUT_PATH):
+    """
+    Run the full pipeline on `input_path` and automatically write the
+    cleaned, feature-engineered dataset to `output_path` as a CSV.
+
+    This is the function executed when the module is run directly
+    (`python data_processing.py`), so the processed dataset is
+    regenerated and saved every time the pipeline logic changes -
+    no separate script or manual export step required.
+
+    Parameters
+    ----------
+    input_path : str
+        Path to the raw playlist CSV.
+    output_path : str
+        Path where the cleaned/engineered CSV will be written.
+
+    Returns
+    -------
+    df : pd.DataFrame or None
+        The processed dataframe, or None if the pipeline failed.
+    reports : dict
+        All reports produced by the pipeline stages.
+    """
+    print(f"Loading and processing '{input_path}' ...")
+    df, reports = run_full_pipeline(input_path)
+
+    if df is None:
+        print("Pipeline failed - no output file was written.")
+        print(f"Reason: {reports['load']['message']}")
+        return None, reports
+
+    df.to_csv(output_path, index=False)
+
+    print(f"Loaded rows:                {reports['load']['rows_loaded']:,}")
+    print(f"Rows after cleaning:        {reports['validation']['rows_after']:,}")
+    print(f"Rows removed (dupes/etc.):  {reports['validation']['rows_removed']:,}")
+    print(f"Feature columns added:      {len(df.columns) - len(REQUIRED_COLUMNS)}")
+    print(f"Thresholds used:            {reports['thresholds']}")
+    print(f"Processed data saved to:    '{output_path}'  ({df.shape[0]:,} rows x {df.shape[1]} cols)")
+
+    return df, reports
+
+
+if __name__ == "__main__":
+    import sys
+
+    in_path = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_INPUT_PATH
+    out_path = sys.argv[2] if len(sys.argv) > 2 else DEFAULT_OUTPUT_PATH
