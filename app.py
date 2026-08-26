@@ -17,7 +17,7 @@ import pandas as pd
 import seaborn as sns
 import streamlit as st
 
-import data_processing as dp
+import data_prep as dp
 
 # ====================================================================
 # PAGE CONFIG & GLOBAL STYLE
@@ -43,13 +43,18 @@ sns.set_palette([PALETTE["primary"], PALETTE["accent"], PALETTE["warn"], PALETTE
 st.markdown(
     """
     <style>
-    .stMetric { background-color: #f7f7f9; padding: 12px; border-radius: 10px; }
+    .stMetric {
+        background-color: #f7f7f9; color: #191414;
+        padding: 12px; border-radius: 10px;
+    }
+    [data-testid="stMetricLabel"], [data-testid="stMetricValue"],
+    [data-testid="stMetricDelta"] { color: #191414 !important; }
     .insight-box {
-        background-color: #f0f7f2; border-left: 4px solid #1DB954;
+        background-color: #f0f7f2; color: #191414; border-left: 4px solid #1DB954;
         padding: 10px 16px; border-radius: 6px; margin-bottom: 8px;
     }
     .limitation-box {
-        background-color: #fdf3f0; border-left: 4px solid #E85D4B;
+        background-color: #fdf3f0; color: #191414; border-left: 4px solid #E85D4B;
         padding: 10px 16px; border-radius: 6px; margin-bottom: 8px; font-size: 0.9em;
     }
     </style>
@@ -241,10 +246,12 @@ of causal drivers of popularity, but a rigorous description of **observed associ
     st.subheader("📊 Key Performance Indicators")
     st.caption("Reflects the currently filtered dataset — change filters in the sidebar to update.")
     k = dp.get_kpis(df)
-    c1, c2, c3, c4, c5, c6 = st.columns(6)
+    c1, c2, c3 = st.columns(3)
     c1.metric("Total Tracks", f"{k['total_tracks']:,}")
     c2.metric("Avg Popularity", k["avg_popularity"])
     c3.metric("Avg Duration", f"{k['avg_duration_min']} min")
+
+    c4, c5, c6 = st.columns(3)
     c4.metric("Explicit %", f"{k['explicit_pct']}%")
     c5.metric("Avg Position", k["avg_position"])
     c6.metric("Album Format %", f"{k['album_pct']}%")
