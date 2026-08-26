@@ -863,3 +863,4 @@ if __name__ == "__main__":
 
     in_path = sys.argv[1] if len(sys.argv) > 1 else DEFAULT_INPUT_PATH
     out_path = sys.argv[2] if len(sys.argv) > 2 else DEFAULT_OUTPUT_PATH
+    process_and_save(in_path, out_path)
