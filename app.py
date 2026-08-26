@@ -17,7 +17,7 @@ import pandas as pd
 import seaborn as sns
 import streamlit as st
 
-import data_prep as dp
+import data_processing as dp
 
 # ====================================================================
 # PAGE CONFIG & GLOBAL STYLE
@@ -56,6 +56,45 @@ st.markdown(
     .limitation-box {
         background-color: #fdf3f0; color: #191414; border-left: 4px solid #E85D4B;
         padding: 10px 16px; border-radius: 6px; margin-bottom: 8px; font-size: 0.9em;
+    }
+    section[data-testid="stSidebar"] {
+        min-width: 330px;
+        max-width: 330px;
+    }
+    .sidebar-brand {
+        padding: 8px 0 18px;
+        border-bottom: 1px solid rgba(25, 20, 20, 0.16);
+        margin-bottom: 18px;
+    }
+    .sidebar-brand-title {
+        font-size: 1.35rem;
+        font-weight: 750;
+        line-height: 1.2;
+        color: #191414;
+    }
+    .sidebar-brand-subtitle {
+        font-size: 0.78rem;
+        color: #6b6b73;
+        margin-top: 5px;
+    }
+    .cohort-card {
+        background: rgba(29, 185, 84, 0.12);
+        border: 1px solid rgba(29, 185, 84, 0.28);
+        border-radius: 8px;
+        padding: 12px 13px;
+        margin: 14px 0;
+    }
+    .cohort-label {
+        font-size: 0.68rem;
+        text-transform: uppercase;
+        letter-spacing: 0.7px;
+        color: #5f665f;
+    }
+    .cohort-value {
+        font-size: 1.05rem;
+        font-weight: 700;
+        color: #191414;
+        margin-top: 3px;
     }
     </style>
     """,
@@ -123,39 +162,95 @@ ALL_ARTISTS = sorted(raw_df["artist"].unique().tolist())
 MIN_POP, MAX_POP = int(raw_df["popularity"].min()), int(raw_df["popularity"].max())
 
 # ====================================================================
-# SIDEBAR - GLOBAL FILTERS
+# SIDEBAR - CONTROL CENTER
 # ====================================================================
 
-st.sidebar.title("🎛️ Dashboard Filters")
-st.sidebar.caption("Every chart, KPI, table, and insight below updates live as you change these.")
+with st.sidebar:
+    st.markdown(
+        """
+        <div class="sidebar-brand">
+            <div class="sidebar-brand-title">Playlist Intelligence</div>
+            <div class="sidebar-brand-subtitle">France content analytics control center</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    st.caption("Every module responds to the active playlist view.")
 
-date_range = st.sidebar.date_input(
-    "Date Range", value=(MIN_DATE, MAX_DATE), min_value=MIN_DATE, max_value=MAX_DATE,
-)
+    if "dashboard_module" not in st.session_state:
+        st.session_state.dashboard_module = "Overview & Executive"
+
+    st.markdown("### 📊 Analytics Modules")
+    with st.expander("🏠 Overview & Executive", expanded=True):
+        if st.button(
+            "🏠  Overview & Executive",
+            use_container_width=True,
+            type="primary" if st.session_state.dashboard_module == "Overview & Executive" else "secondary",
+        ):
+            st.session_state.dashboard_module = "Overview & Executive"
+            st.rerun()
+
+    with st.expander("🎵 Content & Format", expanded=True):
+        for module_name, icon in [
+            ("Content & Compliance", "✅"),
+            ("Release & Duration", "💿"),
+            ("Album Structure", "🏗️"),
+        ]:
+            if st.button(
+                f"{icon}  {module_name}",
+                use_container_width=True,
+                type="primary" if st.session_state.dashboard_module == module_name else "secondary",
+                key=f"module_{module_name}",
+            ):
+                st.session_state.dashboard_module = module_name
+                st.rerun()
+
+    with st.expander("🏆 Rank & Discovery", expanded=False):
+        for module_name, icon in [
+            ("Rank-Tier Profiles", "🏆"),
+            ("Date-Wise Analysis", "📅"),
+            ("Content Profile Explorer", "🔎"),
+        ]:
+            if st.button(
+                f"{icon}  {module_name}",
+                use_container_width=True,
+                type="primary" if st.session_state.dashboard_module == module_name else "secondary",
+                key=f"module_{module_name}",
+            ):
+                st.session_state.dashboard_module = module_name
+                st.rerun()
+
+    dashboard_module = st.session_state.dashboard_module
+
+    st.markdown("### 🎛️ Filter Workspace")
+
+    with st.expander("📅 Snapshot Coverage", expanded=True):
+        date_range = st.date_input(
+            "Date Range", value=(MIN_DATE, MAX_DATE), min_value=MIN_DATE, max_value=MAX_DATE,
+        )
 if isinstance(date_range, tuple) and len(date_range) == 2:
     start_date, end_date = date_range
 else:
     start_date, end_date = MIN_DATE, MAX_DATE
 
-rank_tier_choice = st.sidebar.multiselect(
-    "Rank Tier", options=["Top 10", "Top 25", "Top 50"], default=["Top 10", "Top 25", "Top 50"],
-)
+with st.sidebar:
+    with st.expander("🏆 Rank & Content Segmentation", expanded=True):
+        rank_tier_choice = st.multiselect(
+            "Rank Tier", options=["Top 10", "Top 25", "Top 50"], default=["Top 10", "Top 25", "Top 50"],
+        )
+        explicit_choice = st.radio("Explicit Content", options=["All", "Explicit", "Clean"], index=0)
+        album_type_choice = st.multiselect(
+            "Album Type", options=sorted(raw_df["album_type"].unique().tolist()),
+            default=sorted(raw_df["album_type"].unique().tolist()),
+        )
+        duration_cat_choice = st.multiselect(
+            "Duration Category", options=["Short", "Medium", "Long"], default=["Short", "Medium", "Long"],
+        )
 
-explicit_choice = st.sidebar.radio("Explicit Content", options=["All", "Explicit", "Clean"], index=0)
-
-album_type_choice = st.sidebar.multiselect(
-    "Album Type", options=sorted(raw_df["album_type"].unique().tolist()),
-    default=sorted(raw_df["album_type"].unique().tolist()),
-)
-
-duration_cat_choice = st.sidebar.multiselect(
-    "Duration Category", options=["Short", "Medium", "Long"], default=["Short", "Medium", "Long"],
-)
-
-artist_choice = st.sidebar.multiselect("Artist (leave empty = all)", options=ALL_ARTISTS, default=[])
-
-pop_range = st.sidebar.slider("Popularity Range", min_value=MIN_POP, max_value=MAX_POP,
-                               value=(MIN_POP, MAX_POP))
+    with st.expander("🎤 Artist & Popularity", expanded=False):
+        artist_choice = st.multiselect("Artist (leave empty = all)", options=ALL_ARTISTS, default=[])
+        pop_range = st.slider("Popularity Range", min_value=MIN_POP, max_value=MAX_POP,
+                              value=(MIN_POP, MAX_POP))
 
 with st.sidebar.expander("ℹ️ About the thresholds used"):
     th = pipeline_reports["thresholds"]
@@ -183,6 +278,30 @@ if duration_cat_choice:
 if artist_choice:
     df = df[df["artist"].isin(artist_choice)]
 df = df[(df["popularity"] >= pop_range[0]) & (df["popularity"] <= pop_range[1])]
+
+with st.sidebar:
+    st.markdown(
+        f"""
+        <div class="cohort-card">
+            <div class="cohort-label">Active Playlist View</div>
+            <div class="cohort-value">{len(df):,} tracks matched</div>
+            <div class="cohort-label">{len(df) / len(raw_df) * 100:.1f}% of source snapshots</div>
+        </div>
+        """,
+        unsafe_allow_html=True,
+    )
+    st.caption(f"Selected module: {dashboard_module}. Use the matching tab below to open it.")
+    with st.expander("📁 Dataset & Report Actions", expanded=False):
+        filtered_export = dp.prepare_display_table(df) if not df.empty else df
+        st.download_button(
+            "⬇️ Download Filtered Playlist",
+            data=filtered_export.to_csv(index=False).encode("utf-8"),
+            file_name="filtered_playlist_data.csv",
+            mime="text/csv",
+            disabled=df.empty,
+            key="sidebar_filtered_download",
+        )
+        st.caption(f"{len(df):,} records • {df.shape[1]} analytical columns")
 
 if df.empty:
     st.warning("No data matches the current filter combination. Try widening your filters.")
